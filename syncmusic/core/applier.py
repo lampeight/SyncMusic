@@ -1020,7 +1020,7 @@ class Applier:
             kind=t.kind,
             duration_s=t.duration_s,
             sidecars=list(ref.sidecars),
-            layout=self.caps().layout_for(t.kind, t.disc_total),
+            layout=self.caps().track_layout(t),
             last_playcount=ref.stats.playcount if ref.stats else t.play_count,
             last_rating=ref.stats.rating if ref.stats else t.rating,
             # the bookmark written from the library is not a position made on the device

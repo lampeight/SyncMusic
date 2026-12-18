@@ -148,6 +148,7 @@ class FakeNavidrome(httpx.AsyncBaseTransport):
                     {
                         "id": s["id"],
                         "path": s.get("_real_path", s["path"]),
+                        "libraryId": s.get("_library_id"),
                         "lyrics": json.dumps(self.lyrics[s["id"]])
                         if s["id"] in self.lyrics
                         else "[]",

@@ -65,3 +65,12 @@ async def test_native_extras_only_on_navidrome():
     off = make(srv, use_native_api=False)
     await off.snapshot()
     assert not any(c in ("login", "song", "album", "playlist") for c in srv.calls)
+
+
+async def test_native_library_preserves_connector_identity():
+    srv = FakeNavidrome()
+    srv.add({**song("a", "A"), "_library_id": 7})
+    lib = make(srv)
+    track = (await lib.snapshot()).tracks["a"]
+    assert track.ref.library_id == lib.id
+    assert track.extra["navidrome_library_id"] == 7

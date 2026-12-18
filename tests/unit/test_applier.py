@@ -1267,3 +1267,51 @@ async def test_disk_keeper_reads_past_the_cache_and_never_writes_again(tmp_path,
     assert len(calls) == 1
     release.set()
     await asyncio.sleep(0)
+
+
+async def test_rockbox_native_library_routes(tmp_path, library, preparer):
+    from syncmusic.devices.Rockbox.rockbox import Rockbox
+    from tests.contracts.harness import rockbox_tree
+
+    sources = {"Один": 1, "Два": 2, "Три": 3, "Чотири": 1}
+
+    class RoutedLibrary(FakeLibrary):
+        async def snapshot(self):
+            snap = await super().snapshot()
+            for track in snap.tracks.values():
+                track.extra["navidrome_library_id"] = sources[track.title]
+            return snap
+
+    lib = RoutedLibrary(library.config, None)
+    cfg = _cfg(
+        "rockbox",
+        music_routes={"lib": {"1": "Music/{title}", "2": "DJ/{title}", "3": "Mixes/{title}"}},
+    )
+    dev = Rockbox(cfg, rockbox_tree(tmp_path / "rb"), None)
+    _, report = await _sync(dev, lib, preparer)
+    assert report.status == "succeeded"
+    for path in ("Music/Один.mp3", "DJ/Два.mp3", "Mixes/Три.mp3", "Music/Чотири.mp3"):
+        assert (dev.mount / path).is_file()
+    assert {a.kind for a in (await _plan(dev, lib)).actions} == {ActionKind.KEEP}
+    sources["Два"] = 3
+    _, report = await _sync(dev, lib, preparer)
+    assert report.counts["replace"] == 1
+    assert (dev.mount / "Mixes/Два.mp3").exists()
+    assert not (dev.mount / "DJ/Два.mp3").exists()
+    (playlist,) = dev.mount.rglob("*.m3u8")
+    contents = playlist.read_text(encoding="utf-8-sig").replace(chr(92), "/")
+    assert "Mixes/Два.mp3" in contents and "DJ/Два.mp3" not in contents
+    unmanaged = dev.mount / "DJ/Два.mp3"
+    unmanaged.parent.mkdir(exist_ok=True)
+    unmanaged.write_bytes(b"keep me")
+    sources["Два"] = 2
+    _, report = await _sync(dev, lib, preparer)
+    assert report.status == "succeeded"
+    assert unmanaged.read_bytes() == b"keep me"
+    assert len(list(unmanaged.parent.glob("*.mp3"))) == 2
+    sources["Два"] = 999
+    with pytest.raises(ValueError, match="unmapped"):
+        await _plan(dev, lib)
+    sources["Два"] = None
+    with pytest.raises(ValueError, match="unmapped"):
+        await _plan(dev, lib)

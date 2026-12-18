@@ -7,7 +7,22 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
-from syncmusic.core.models import MediaKind
+from syncmusic.core.models import MediaKind, Track
+
+
+class UnmappedLibrary(ValueError):
+    """A selected track has no destination in a configured source mapping."""
+
+
+def music_route(routes: dict[str, dict[str, str]], track: Track) -> str | None:
+    """An explicit mapping is strict: a failed native scan must never relocate files."""
+    mapping = routes.get(track.ref.library_id)
+    if mapping is None or track.kind != MediaKind.MUSIC:
+        return None
+    source = track.extra.get("navidrome_library_id")
+    if type(source) is not int or str(source) not in mapping:
+        raise UnmappedLibrary(f"unmapped Navidrome library {source} on {track.ref.library_id}")
+    return mapping[str(source)]
 
 
 class LibraryCapabilities(BaseModel):
@@ -100,6 +115,13 @@ class DeviceCapabilities(BaseModel):
     # music of a release with 2+ discs (settings `layout.music_multi_disc`); "" = `path_layout`
     path_layout_multi_disc: str = ""
 
+    music_routes: dict[str, dict[str, str]] = {}
+
+    def track_layout(self, track: Track) -> str:
+        return music_route(self.music_routes, track) or self.layout_for(
+            track.kind, track.disc_total
+        )
+
     def layout_for(self, kind: MediaKind, disc_total: int | None) -> str:
         """The path template a track of `kind` is written with."""
         if kind is MediaKind.MUSIC and (disc_total or 0) >= 2 and self.path_layout_multi_disc:
@@ -186,6 +208,7 @@ NON_OUTPUT_FIELDS = frozenset(
         "has_rtc",
         "path_layout",
         "path_layout_multi_disc",
+        "music_routes",
         "db_overhead_bytes",
     }
 )
