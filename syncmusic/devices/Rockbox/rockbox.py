@@ -6,7 +6,7 @@ Rockbox runs on iPods too (USB vendor 05ac): only the tree tells it apart from a
 disk is never claimed here (the stock iPod class claims Apple disks with lower confidence).
 
 Capabilities: the playable formats are the codecs installed in `/.rockbox/codecs/` (a broad default when the
-folder is missing), `has_rtc` from the `rtc` feature, music only - no podcasts or audiobooks, `.m3u8`
+folder is missing), `has_rtc` from the `rtc` feature, music by default, optional podcasts and audiobooks, `.m3u8`
 playlists, `.lrc` lyrics and a baseline `cover.jpg` per album folder. Lossless sources are suggested to be
 converted to MP3 (`prefer_lossy`): decoding FLAC costs battery on the slow targets.
 
@@ -145,12 +145,11 @@ class Rockbox(FileDeviceMixin, Device):
     type_name = "rockbox"
     display_name = "Rockbox player"
     owns_device_tree = True
-    music_only = True  # No podcasts or audiobooks, not even by capability overrides
     WIPE_KEEP = (*FileDeviceMixin.WIPE_KEEP, *ROOT_LOGS)
     Settings: ClassVar[type[BaseModel]] = RockboxSettings
     capabilities: ClassVar[DeviceCapabilities] = DeviceCapabilities(
         formats=set(DEFAULT_FORMATS),
-        supports_podcasts=False,  # music only
+        supports_podcasts=False,
         supports_audiobooks=False,
         supports_playlists=True,
         supports_ratings_read=True,

@@ -223,3 +223,11 @@ def test_playlist_folder_validation(value, ok):
             RockboxSettings(playlist_dir=value)
     else:
         assert RockboxSettings(playlist_dir=value).playlist_dir == ok
+
+
+def test_rockbox_can_opt_into_podcasts(tmp_path):
+    dev = _dev(rockbox_tree(tmp_path / "rb"))
+    dev.config.capability_overrides = {"supports_podcasts": True}
+    caps = dev.effective_capabilities()
+    assert caps.supports_podcasts
+    assert not caps.supports_audiobooks and not caps.supports_video

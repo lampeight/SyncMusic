@@ -62,7 +62,7 @@ USB drives, FTP/SMB folders and Android players have no listening data to send b
 | iPod Classic (6G, 7G), iPod video (5G/5.5G), iPod 4G/photo, iPod mini, iPod nano 1G–4G | supported | Apple's firmware, through [pygpod](https://pypi.org/project/pygpod/); music, podcasts, audiobooks, covers, video on video-capable models; play counts, ratings and bookmarks come back |
 | iPod nano 5G | untested, probably not working | it reads its library from Apple's SQLite databases, which pygpod does not write yet, and its database checksum (hash72) needs a `HashInfo` file that only an earlier iTunes sync leaves on the iPod |
 | iPod nano 6G and 7G, iPod touch, iPhone | not supported | refused: their database checksum cannot be written |
-| Rockbox players (iPods with Rockbox, other Rockbox targets) | supported | music only; play counts from Rockbox's playback log |
+| Rockbox players (iPods with Rockbox, other Rockbox targets) | supported | music by default, optional podcasts and audiobooks; play counts from Rockbox's playback log |
 | HiBy R1 (SonixOS) | supported | reboot the player after a sync so it shows the new music |
 | HiBy R1 (Compás) | supported | as USB storage, or over Wi-Fi with the [SyncMusic app](docs/10-compas-app.md) (alpha); audiobooks and podcasts need the player's plugins |
 | USB flash drives and memory cards | supported | vfat, exFAT, ext4, NTFS |

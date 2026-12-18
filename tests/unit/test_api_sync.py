@@ -631,7 +631,7 @@ async def test_device_profile_api_and_overrides(env, tmp_path):
     await _register(c, rb, name="Mini", type="rockbox")
     prof = (await c.get("/api/v1/devices/mini/profile")).json()
     assert prof["connected"] and prof["model"] == "ipodmini2g" and prof["known"]
-    assert prof["music_only"] and "supports_podcasts" not in prof["fields"]
+    assert not prof["music_only"] and not prof["fields"]["supports_podcasts"]["value"]
     assert prof["fields"]["has_rtc"] == {"value": True, "source": "detected"}
     assert prof["fields"]["max_sample_rate"] == {"value": 48000, "source": "known_model"}
 
