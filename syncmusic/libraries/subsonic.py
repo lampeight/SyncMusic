@@ -449,6 +449,9 @@ class SubsonicLibrary(Library, FeedbackSink):
                 t = tracks.get(str(row.get("id")))
                 if t is None:
                     continue
+                library_id = row.get("libraryId")
+                if type(library_id) is int and library_id > 0:
+                    t.extra["navidrome_library_id"] = library_id
                 t.has_lyrics = row.get("lyrics") not in (None, "", "[]")
                 t.has_cover = bool(row.get("hasCoverArt", t.has_cover))
                 t.path = row.get("path") or t.path

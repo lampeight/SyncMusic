@@ -121,6 +121,19 @@ class RockboxSettings(BaseModel):
 
     formats: set[str] | None = None  # None = the codecs installed on the device
     layout: PathLayout = PathLayout()
+    music_routes: dict[str, dict[str, str]] = {}
+
+    @field_validator("music_routes")
+    @classmethod
+    def validate_routes(cls, routes: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
+        for mapping in routes.values():
+            for source, template in mapping.items():
+                if not source.isdecimal() or "{library_path}" in template:
+                    raise ValueError("use numeric library IDs and explicit music templates")
+                clean_folder(template)
+                PathLayout(music=template)
+        return routes
+
     filesystem: str | None = None  # override the detected filesystem (path rules)
     ascii_only: bool = False
     lyrics: Literal["none", "embedded", "lrc_sidecar"] = "lrc_sidecar"
@@ -233,7 +246,13 @@ class Rockbox(FileDeviceMixin, Device):
         return (
             super()
             .model_capabilities()
-            .model_copy(update={"path_rules": self.path_rules(), "lyrics": self.s.lyrics})
+            .model_copy(
+                update={
+                    "path_rules": self.path_rules(),
+                    "lyrics": self.s.lyrics,
+                    "music_routes": self.s.music_routes,
+                }
+            )
         )
 
     def playback_logs(self) -> list[Path]:

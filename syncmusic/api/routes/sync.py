@@ -209,6 +209,12 @@ def validation_message(errors: Any) -> str:
 
 
 def install_error_handlers(api: Any) -> None:
+    from syncmusic.base.capabilities import UnmappedLibrary
+
+    @api.exception_handler(UnmappedLibrary)
+    async def unmapped_library(_: Request, e: UnmappedLibrary) -> JSONResponse:
+        return _error(400, "unmapped_library", str(e))
+
     @api.exception_handler(SyncError)
     async def sync_error(_: Request, e: SyncError) -> JSONResponse:
         return _error(STATUS.get(e.code, 400), e.code, str(e))

@@ -37,7 +37,7 @@ from typing import Any
 
 import mutagen
 
-from syncmusic.base.capabilities import PathRules
+from syncmusic.base.capabilities import PathRules, music_route
 from syncmusic.base.device import Device, DeviceSession
 from syncmusic.core import manifest as manifest_io
 from syncmusic.core.models import (
@@ -523,6 +523,9 @@ class FileDeviceMixin:
                 f"{item.track.title}: {size} bytes exceeds the filesystem limit {rules.max_file_size}"
             )
         layout = paths.device_layout(self.settings)
+        route = music_route(getattr(self.settings, "music_routes", {}), item.track)
+        if route:
+            layout = paths.PathLayout(music=route, music_multi_disc=route)
         rel = paths.render(item.track, item.plan.file.ext, rules, layout)
         taken: set[str] = s.data["taken"]
         old = s.data["paths"].get(item.track.ref.key())

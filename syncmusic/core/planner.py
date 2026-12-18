@@ -808,6 +808,7 @@ def _selected_action(
     """Add, replace, update or keep one selected item. The second value is set when it is replaced only because
     the processing changed: the processing parts that changed."""
     key, track, rule_ids, item, chash = c.key, c.track, c.rules, c.item, c.chain_hash
+    layout = caps.track_layout(track)
     mhash = meta_hash(track)
     if entry is None or key in missing:
         add = PlanAction(
@@ -848,7 +849,9 @@ def _selected_action(
         and track.audio_id == entry.audio_id
         and (entry.chain_hash == chash or rehash)
     )
-    if same_audio and tag_device:
+    if entry.layout and layout and entry.layout != layout:
+        kind, reason = ActionKind.REPLACE, "path layout changed"
+    elif same_audio and tag_device:
         kind, reason, tags_only = ActionKind.REPLACE, "tags changed in the library", True
     elif same_audio and _same_rest(entry.source_state, track.source_state):
         restamp = True  # the device database holds the tags: an update, the file stays
@@ -869,11 +872,6 @@ def _selected_action(
             )
             tags_only = bool(reprocessed) and not any(chain.audio_stage(n) for n in reprocessed)
             reason += f": {', '.join(reprocessed)}" + (" (tags only)" if tags_only else "")
-    elif entry.layout and entry.layout != (
-        caps.layout_for(track.kind, track.disc_total) or entry.layout
-    ):
-        # the device's path layout changed: re-written at the new path, the old file removed
-        kind, reason = ActionKind.REPLACE, "path layout changed"
     elif entry.meta_hash != mhash and tag_device:
         kind, reason = ActionKind.REPLACE, "metadata changed (tags in the file)"
     elif entry.meta_hash != mhash and caps.needs_device_db:
