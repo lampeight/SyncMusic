@@ -1,5 +1,4 @@
-"""a Rockbox player takes music only - podcasts and audiobooks are off whatever the capability
-overrides say, and a template that draws only from podcast/audiobook libraries cannot be linked to it."""
+"""Rockbox registration and capability overrides."""
 
 # ruff: noqa: F811 - pytest fixtures imported from test_api_sync
 
@@ -15,7 +14,7 @@ def _rockbox_tree(path):
     return path
 
 
-def test_overrides_cannot_turn_podcasts_or_audiobooks_on(tmp_path):
+def test_overrides_can_turn_podcasts_or_audiobooks_on(tmp_path):
     cfg = DeviceConfig(
         id="rb",
         type="rockbox",
@@ -23,7 +22,7 @@ def test_overrides_cannot_turn_podcasts_or_audiobooks_on(tmp_path):
         capability_overrides={"supports_podcasts": True, "supports_audiobooks": True},
     )
     caps = Rockbox(cfg, _rockbox_tree(tmp_path / "rb"), None).effective_capabilities()
-    assert not caps.supports_kind(MediaKind.PODCAST) and not caps.supports_kind(MediaKind.AUDIOBOOK)
+    assert caps.supports_kind(MediaKind.PODCAST) and caps.supports_kind(MediaKind.AUDIOBOOK)
     assert caps.supports_kind(MediaKind.MUSIC)
 
 
@@ -38,30 +37,17 @@ async def _register(c, path, template_ids, **kw):
     return await c.post("/api/v1/devices/register", json=body)
 
 
-async def test_a_template_of_an_audiobook_library_is_refused(env, tmp_path):
+async def test_a_template_of_an_audiobook_library_is_allowed(env, tmp_path):
     app, c = env
     await app.store.put_library(
         LibraryConfig(id="abs", type="audiobookshelf", name="Books", settings={"url": "http://x"})
     )
     await app.store.put_template(RuleTemplate(id="books", name="My books", library_ids=["abs"]))
-    await app.store.put_template(
-        RuleTemplate(id="mixed", name="Mixed", library_ids=["abs", "music"])
-    )
     r = await _register(c, tmp_path / "rb", ["books"])
-    assert r.status_code == 400
-    assert "'My books' draws only podcasts and audiobooks (Books)" in r.text
-    assert "takes music only" in r.text
-    # a template that also draws music is fine: its podcasts and audiobooks are left out by the plan
-    r = await _register(c, tmp_path / "rb2", ["mixed"], name="Mini 2")
     assert r.status_code == 201, r.text
-    rid = r.json()["id"]
-    r = await c.patch(
-        f"/api/v1/devices/{rid}", json={"rule_set": {"template_ids": ["mixed", "books"]}}
-    )
-    assert r.status_code == 400 and "takes music only" in r.text
 
 
-async def test_capability_overrides_for_podcasts_are_refused(env, tmp_path):
+async def test_capability_overrides_for_podcasts_are_allowed(env, tmp_path):
     app, c = env
     r = await _register(c, tmp_path / "rb", [])
     assert r.status_code == 201, r.text
@@ -69,13 +55,14 @@ async def test_capability_overrides_for_podcasts_are_refused(env, tmp_path):
         f"/api/v1/devices/{r.json()['id']}",
         json={"capability_overrides": {"supports_podcasts": True}},
     )
-    assert r.status_code == 400 and "takes music only" in r.text
+    assert r.status_code == 200, r.text
+    assert r.json()["capability_overrides"]["supports_podcasts"]
 
 
 async def test_device_types_say_which_type_is_music_only(env):
     app, c = env
     types = {t["type"]: t for t in (await c.get("/api/v1/device-types")).json()}
-    assert types["rockbox"]["music_only"] is True
+    assert types["rockbox"]["music_only"] is False
     assert types["flashdrive"]["music_only"] is False and types["ipod"]["music_only"] is False
 
 

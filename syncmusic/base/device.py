@@ -79,7 +79,7 @@ class Device(ABC):
     # file systems `format` can create, first = default; the UI offers a choice only when there are several
     # (values of infra/blockdev/format.py FILESYSTEMS)
     format_filesystems: ClassVar[tuple[str, ...]] = ("vfat",)
-    # music only: podcasts and audiobooks never, whatever `capability_overrides` say (Rockbox)
+    # music only: podcasts and audiobooks never, whatever `capability_overrides` say
     music_only: ClassVar[bool] = False
     # files (relative to the mount) read in full when the device connects: a read error there means the file
     # system is damaged, so it is flagged before a job writes to it (a player's own databases)
